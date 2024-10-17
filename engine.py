@@ -46,8 +46,8 @@ class Point:
         return np.array([self.x, self.y, self.z])
 
     @property
-    def homogenous_vector(self):
-        # homogenous coordinates
+    def homogeneous_vector(self):
+        # homogeneous coordinates
         return np.array([self.x, self.y, self.z, self.w])
 
     def update(self, x: float, y: float, z: float):
@@ -122,7 +122,7 @@ class ConcreteTriangularBuilder(ObjBuilder):
 
 def construct_cube(builder: ObjBuilder, center=(0, 0, 0)):
     builder.set_center(center)
-    half_size = 0.5
+    half_size = 10
     vertices = [
         (-half_size, -half_size, -half_size),
         ( half_size, -half_size, -half_size),

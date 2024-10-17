@@ -4,6 +4,7 @@ import pygame
 import sys
 import engine
 import arduinoserial
+import rendering
 
 WHITE_COLOR = (245, 249, 230)
 PINK_COLOR = (221, 200, 196)
@@ -14,6 +15,32 @@ BLACK_COLOR = (20, 18, 4)
 FIXED_WIDTH, FIXED_HEIGHT = 1600, 900
 FOV = 90
 
+def camera_movement(camera):
+    dx, dy = pygame.mouse.get_rel()
+    keys = pygame.key.get_pressed()
+    camera.yaw += dx / 4
+    camera.pitch -= dy / 4
+    pygame.mouse.set_pos((400, 400))
+    if keys[pygame.K_LCTRL]:
+        velocity = 2
+    else:
+        velocity = 1
+    if keys[pygame.K_d]:
+        camera.x += math.sin(math.radians(90 + camera.yaw % 360)) * velocity / 2
+        camera.z += math.cos(math.radians(90 + camera.yaw % 360)) * velocity / 2
+    if keys[pygame.K_a]:
+        camera.x -= math.sin(math.radians(90 + camera.yaw % 360)) * velocity / 2
+        camera.z -= math.cos(math.radians(90 + camera.yaw % 360)) * velocity / 2
+    if keys[pygame.K_w]:
+        camera.x += math.sin(math.radians(camera.yaw % 360)) * velocity
+        camera.z += math.cos(math.radians(camera.yaw % 360)) * velocity
+    if keys[pygame.K_s]:
+        camera.x -= math.sin(math.radians(camera.yaw % 360)) * velocity
+        camera.z -= math.cos(math.radians(camera.yaw % 360)) * velocity
+    if keys[pygame.K_SPACE]:
+        camera.y -= 1
+    if keys[pygame.K_LSHIFT]:
+        camera.y += 1
 
 class Text:
     def __init__(self, string='error', font_size=14, color=(220, 222, 163), topleft_pos=(100, 100), change_center=True):
@@ -40,7 +67,7 @@ class Text:
 class Render:
     def __init__(self, fov, screen_width, screen_height):
         self.aspect = screen_width / screen_height
-        self.camera = engine.Camera(0, 0, 0, 0, 0, self.aspect)
+        self.camera = rendering.Camera(0, 0, 0, 0, 0, self.aspect)
         self.fov = fov
         self.x_proj, self.y_proj = self.projection_coefficient()
         self.far = 10
@@ -53,7 +80,7 @@ class Render:
         return x_projection_coefficient, y_projection_coefficient
 
     def view_space_project(self, point):
-        return self.camera.view_matrix @ point.homogenous_vector
+        return self.camera.view_matrix @ point.homogeneous_vector
 
     def update_projection_matrix(self):
         '''
@@ -87,66 +114,7 @@ class Render:
             pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 5)
 
     def update(self):
-        self.camera.update_rotation()
-        self.camera.update_matrix()
-        self.camera.update_movement()
-
-
-class Camera(engine.Camera):
-    def __init__(self, fov, x, y, z, yaw, pitch, screen_width, screen_height):
-        super().__init__(fov, x, y, z, yaw, pitch, screen_width, screen_height)
-        self.update()
-        self.velocity = 1
-
-    def update_rotation(self):
-        dx, dy = pygame.mouse.get_rel()
-        self.yaw += dx / 4
-        self.pitch -= dy / 4
-        # self.yaw += (arduino.values[0] - 523) / 10
-        # self.pitch += (arduino.values[1] - 507) / 10
-        pygame.mouse.set_pos((self.screen_width // 2, self.screen_height // 2))
-
-    def update_movement(self, serial_control=None):
-        keys = pygame.key.get_pressed()
-        if serial_control is None:
-            if keys[pygame.K_LCTRL]:
-                self.velocity = 2
-            else:
-                self.velocity = 1
-            if keys[pygame.K_d]:
-                self.x -= math.sin(math.radians(90 + self.yaw % 360)) * self.velocity / 2
-                self.z -= math.cos(math.radians(90 + self.yaw % 360)) * self.velocity / 2
-            if keys[pygame.K_a]:
-                self.x += math.sin(math.radians(90 + self.yaw % 360)) * self.velocity / 2
-                self.z += math.cos(math.radians(90 + self.yaw % 360)) * self.velocity / 2
-            if keys[pygame.K_w]:
-                self.x -= math.sin(math.radians(self.yaw % 360)) * self.velocity
-                self.z -= math.cos(math.radians(self.yaw % 360)) * self.velocity
-            if keys[pygame.K_s]:
-                self.x += math.sin(math.radians(self.yaw % 360)) * self.velocity
-                self.z += math.cos(math.radians(self.yaw % 360)) * self.velocity
-            if keys[pygame.K_SPACE]:
-                self.y += 1
-            if keys[pygame.K_LSHIFT]:
-                self.y -= 1
-        else:
-            if serial_control.values[1] > 600:
-                self.x -= math.sin(math.radians(90 + self.yaw % 360))
-                self.z -= math.cos(math.radians(90 + self.yaw % 360))
-            if serial_control.values[1] < 400:
-                self.x += math.sin(math.radians(90 + self.yaw % 360))
-                self.z += math.cos(math.radians(90 + self.yaw % 360))
-            if serial_control.values[0] > 600:
-                self.x -= math.sin(math.radians(self.yaw % 360))
-                self.z -= math.cos(math.radians(self.yaw % 360))
-            if serial_control.values[0] < 400:
-                self.x += math.sin(math.radians(self.yaw % 360))
-                self.z += math.cos(math.radians(self.yaw % 360))
-            if keys[pygame.K_SPACE]:
-                self.y -= 1
-            if keys[pygame.K_LSHIFT]:
-                self.y += 1
-
+        camera_movement(self.camera)
 
 class PointWrapper:
     def __init__(self, renderer, x, y, z):
