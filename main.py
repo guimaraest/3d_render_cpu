@@ -66,12 +66,13 @@ class Text:
 
 class Render:
     def __init__(self, fov, screen_width, screen_height):
+        # TODO: pass screen, better culling, refactoring triangle rendering, textures
         self.aspect = screen_width / screen_height
         self.camera = rendering.Camera(0, 0, 0, 0, 0, self.aspect)
         self.fov = fov
         self.x_proj, self.y_proj = self.projection_coefficient()
-        self.far = 10
-        self.near = 1
+        self.far = 1000
+        self.near = 0.1
         self.update_projection_matrix()
 
     def projection_coefficient(self):
@@ -100,13 +101,17 @@ class Render:
         ])
 
     def cull(self, vspace_vector):
-        if vspace_vector[2] < 0:
+        if vspace_vector[2] > 0:
             return True
         return False
 
     def project(self, view_space_vector):
         screen_x = (view_space_vector[0] / (view_space_vector[2] * self.x_proj) + 1) * (FIXED_WIDTH / 2)
         screen_y = (view_space_vector[1] / (view_space_vector[2] * self.y_proj) + 1) * (FIXED_HEIGHT / 2)
+        return screen_x, screen_y
+        projected = view_space_vector @ self.proj_matrix
+        screen_x = (projected[0] + 1) * (surf.get_width())
+        screen_y = (projected[1] + 1) * (surf.get_height())
         return screen_x, screen_y
 
     def draw(self, point, surface):
@@ -115,7 +120,7 @@ class Render:
 
     def update(self):
         camera_movement(self.camera)
-
+        self.camera.update_view_matrix()
 class PointWrapper:
     def __init__(self, renderer, x, y, z):
         self.renderer = renderer
@@ -275,7 +280,7 @@ class ObjMovWrapper:
         if self.keyid is not None:
             if keys[self.keyid] or self.keyid is None:
                 return
-        if keys[pygame.K_UP]:
+        if keys[pygame.K_LEFT]:
             self.obj.x -= velocity
         if keys[pygame.K_RIGHT]:
             self.obj.x += velocity
@@ -292,7 +297,7 @@ def test_collision(plane, point):
 
 
 def main():
-    arduino = arduinoserial.SerialConnection('COM6', 9600)
+    #arduino = arduinoserial.SerialConnection('COM6', 9600)
     pygame.init()
     render_processing = Render(FOV, FIXED_WIDTH, FIXED_HEIGHT)
 
@@ -341,7 +346,6 @@ def main():
 
         base_surface.fill(WHITE_COLOR)
         render_processing.update()
-        print(arduino.values)
 
         cube1.update()
         cube2.update()
@@ -380,7 +384,7 @@ def main():
         clock.tick(60)
 
     pygame.quit()
-    arduino.stop()
+    #arduino.stop()
     sys.exit()
 
 
