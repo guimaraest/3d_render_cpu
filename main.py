@@ -15,32 +15,35 @@ BLACK_COLOR = (20, 18, 4)
 FIXED_WIDTH, FIXED_HEIGHT = 1600, 900
 FOV = 90
 
+
 def camera_movement(camera):
     dx, dy = pygame.mouse.get_rel()
     keys = pygame.key.get_pressed()
-    camera.yaw += dx / 4
-    camera.pitch -= dy / 4
+    camera.yaw += dx / 5
+    camera.pitch += dy / 5
+    camera.pitch = max(-89, min(89, camera.pitch))
     pygame.mouse.set_pos((400, 400))
     if keys[pygame.K_LCTRL]:
         velocity = 2
     else:
         velocity = 1
     if keys[pygame.K_d]:
-        camera.x += math.sin(math.radians(90 + camera.yaw % 360)) * velocity / 2
-        camera.z += math.cos(math.radians(90 + camera.yaw % 360)) * velocity / 2
+        camera.x += math.sin(math.radians(90 + camera.yaw)) * velocity / 2
+        camera.z += math.cos(math.radians(90 + camera.yaw)) * velocity / 2
     if keys[pygame.K_a]:
-        camera.x -= math.sin(math.radians(90 + camera.yaw % 360)) * velocity / 2
-        camera.z -= math.cos(math.radians(90 + camera.yaw % 360)) * velocity / 2
+        camera.x -= math.sin(math.radians(90 + camera.yaw)) * velocity / 2
+        camera.z -= math.cos(math.radians(90 + camera.yaw)) * velocity / 2
     if keys[pygame.K_w]:
-        camera.x += math.sin(math.radians(camera.yaw % 360)) * velocity
-        camera.z += math.cos(math.radians(camera.yaw % 360)) * velocity
+        camera.x += math.sin(math.radians(camera.yaw)) * velocity
+        camera.z += math.cos(math.radians(camera.yaw)) * velocity
     if keys[pygame.K_s]:
-        camera.x -= math.sin(math.radians(camera.yaw % 360)) * velocity
-        camera.z -= math.cos(math.radians(camera.yaw % 360)) * velocity
+        camera.x -= math.sin(math.radians(camera.yaw)) * velocity
+        camera.z -= math.cos(math.radians(camera.yaw)) * velocity
     if keys[pygame.K_SPACE]:
-        camera.y -= 1
-    if keys[pygame.K_LSHIFT]:
         camera.y += 1
+    if keys[pygame.K_LSHIFT]:
+        camera.y -= 1
+
 
 class Text:
     def __init__(self, string='error', font_size=14, color=(220, 222, 163), topleft_pos=(100, 100), change_center=True):
@@ -67,13 +70,16 @@ class Text:
 class Render:
     def __init__(self, fov, screen_width, screen_height):
         # TODO: pass screen, better culling, refactoring triangle rendering, textures
+        self.screen_width = screen_width
+        self.screen_height = screen_height
         self.aspect = screen_width / screen_height
-        self.camera = rendering.Camera(0, 0, 0, 0, 0, self.aspect)
+        self.camera = rendering.Camera(0, 0, 0, 0, 0)
         self.fov = fov
         self.x_proj, self.y_proj = self.projection_coefficient()
         self.far = 1000
         self.near = 0.1
         self.update_projection_matrix()
+        self.view_matrix = self.camera.calculate_view_matrix()
 
     def projection_coefficient(self):
         x_projection_coefficient = math.tan(math.radians(self.fov / 2))
@@ -81,7 +87,7 @@ class Render:
         return x_projection_coefficient, y_projection_coefficient
 
     def view_space_project(self, point):
-        return self.camera.view_matrix @ point.homogeneous_vector
+        return self.view_matrix @ point.homogeneous_vector
 
     def update_projection_matrix(self):
         '''
@@ -90,7 +96,7 @@ class Render:
         :return: None
         '''
 
-        f = 1 / np.tan(np.radians(self.fov) / 2)
+        f = 0.5 / np.tan(np.radians(self.fov) / 2)
 
         self.proj_matrix = np.array([
             [f / self.aspect, 0, 0, 0],
@@ -101,26 +107,31 @@ class Render:
         ])
 
     def cull(self, vspace_vector):
-        if vspace_vector[2] > 0:
+        if vspace_vector[2] < 0:
             return True
         return False
 
     def project(self, view_space_vector):
-        screen_x = (view_space_vector[0] / (view_space_vector[2] * self.x_proj) + 1) * (FIXED_WIDTH / 2)
-        screen_y = (view_space_vector[1] / (view_space_vector[2] * self.y_proj) + 1) * (FIXED_HEIGHT / 2)
-        return screen_x, screen_y
         projected = view_space_vector @ self.proj_matrix
-        screen_x = (projected[0] + 1) * (surf.get_width())
-        screen_y = (projected[1] + 1) * (surf.get_height())
+        if projected[3] != 0:
+            projected = projected / projected[3]
+        else:
+            raise ZeroDivisionError
+
+        screen_x = (projected[0] + 1) * (self.screen_width / 2)
+        screen_y = (1 - projected[1]) * (self.screen_height / 2)
+
         return screen_x, screen_y
 
     def draw(self, point, surface):
         if point.is_on_screen:
-            pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 5)
+            pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 3)
 
     def update(self):
         camera_movement(self.camera)
-        self.camera.update_view_matrix()
+        self.view_matrix = self.camera.calculate_view_matrix()
+
+
 class PointWrapper:
     def __init__(self, renderer, x, y, z):
         self.renderer = renderer
@@ -161,6 +172,8 @@ class Vertex:
         self.y = self.y_offset + self.obj_center[1]
         self.z = self.z_offset + self.obj_center[2]
         self.point.update(self.x, self.y, self.z)
+        if self.point.is_on_screen:
+            print(f'v: {self.x, self.y} p: {self.point.point} vs: {self.point.view_space_vector}')
 
     def draw(self, surface):
         self.renderer.draw(self.point, surface)
@@ -188,7 +201,7 @@ class Obj:
             vertex.draw(surf)
         for edge in self.edges:
             if edge[0].point.is_on_screen and edge[1].point.is_on_screen:
-                pygame.draw.line(surf, self.color, edge[0].point.screen_coords, edge[1].point.screen_coords, 8)
+                pygame.draw.line(surf, self.color, edge[0].point.screen_coords, edge[1].point.screen_coords, 3)
 
 
 class Cube(Obj):
@@ -278,7 +291,7 @@ class ObjMovWrapper:
         keys = pygame.key.get_pressed()
         velocity = 2
         if self.keyid is not None:
-            if keys[self.keyid] or self.keyid is None:
+            if not keys[self.keyid]:
                 return
         if keys[pygame.K_LEFT]:
             self.obj.x -= velocity
@@ -297,7 +310,7 @@ def test_collision(plane, point):
 
 
 def main():
-    #arduino = arduinoserial.SerialConnection('COM6', 9600)
+    # arduino = arduinoserial.SerialConnection('COM6', 9600)
     pygame.init()
     render_processing = Render(FOV, FIXED_WIDTH, FIXED_HEIGHT)
 
@@ -314,21 +327,23 @@ def main():
 
     window = True
 
-    collision1_text = Text('collision1 = ', color=BLACK_COLOR, topleft_pos=(10, 10), font_size=30)
+    # collision1_text = Text('collision1', color=BLACK_COLOR, topleft_pos=(10, 10), font_size=30)
+    pos_text = Text('x | y | z', color=PURPLE_COLOR, topleft_pos=(10, 10), font_size=30)
+    angles_text = Text('yaw | pitch', color=PURPLE_COLOR, topleft_pos=(10, 40), font_size=30)
 
     cube1 = Cube(render_processing, 10, (0, 0, 0), GRAY_COLOR)
-    cube2 = Cube(render_processing, 10, (100, 0, 0), PINK_COLOR)
-    cube3 = Cube(render_processing, 10, (-100, 0, 0), PINK_COLOR)
-    cube4 = Cube(render_processing, 10, (0, 100, 0), PINK_COLOR)
-    cube5 = Cube(render_processing, 10, (0, -100, 0), PINK_COLOR)
+    cube2 = Cube(render_processing, 10, (100, 0, 0), OCEAN_COLOR)
+    # cube3 = Cube(render_processing, 10, (-100, 0, 0), PINK_COLOR)
+    cube4 = Cube(render_processing, 10, (0, 100, 0), PURPLE_COLOR)
+    # cube5 = Cube(render_processing, 10, (0, -100, 0), PINK_COLOR)
     cube6 = Cube(render_processing, 10, (0, 0, 100), PINK_COLOR)
-    cube7 = Cube(render_processing, 10, (0, 0, -100), PINK_COLOR)
+    # cube7 = Cube(render_processing, 10, (0, 0, -100), PINK_COLOR)
 
-    blue_plane = Plane(render_processing, 20, (50, 0, 200), OCEAN_COLOR)
-    purple_plane = Plane(render_processing, 20, (-50, 0, 200), PURPLE_COLOR)
-
-    blue_wrapper = ObjMovWrapper(blue_plane, pygame.K_b)
-    purple_wrapper = ObjMovWrapper(purple_plane, pygame.K_p)
+    # blue_plane = Plane(render_processing, 20, (50, 0, 200), OCEAN_COLOR)
+    # purple_plane = Plane(render_processing, 20, (-50, 0, 200), PURPLE_COLOR)
+    #
+    # blue_wrapper = ObjMovWrapper(blue_plane, pygame.K_b)
+    # purple_wrapper = ObjMovWrapper(purple_plane, pygame.K_p)
 
     while window:
         for event in pygame.event.get():
@@ -349,29 +364,35 @@ def main():
 
         cube1.update()
         cube2.update()
-        cube3.update()
+        # cube3.update()
         cube4.update()
-        cube5.update()
+        # cube5.update()
         cube6.update()
-        cube7.update()
+        # cube7.update()
 
         cube1.draw(base_surface)
         cube2.draw(base_surface)
-        cube3.draw(base_surface)
+        # cube3.draw(base_surface)
         cube4.draw(base_surface)
-        cube5.draw(base_surface)
+        # cube5.draw(base_surface)
         cube6.draw(base_surface)
-        cube7.draw(base_surface)
+        # cube7.draw(base_surface)
 
-        blue_plane.update()
-        blue_plane.draw(base_surface)
-        blue_wrapper.update()
-        purple_plane.update()
-        purple_plane.draw(base_surface)
-        purple_wrapper.update()
+        # blue_plane.update()
+        # blue_plane.draw(base_surface)
+        # blue_wrapper.update()
+        # purple_plane.update()
+        # purple_plane.draw(base_surface)
+        # purple_wrapper.update()
 
-        collision1_text.update_text_str(f'collision1 = {test_collision(blue_plane, purple_plane.vertices[0])}')
-        collision1_text.text_blit(base_surface)
+        # collision1_text.update_text_str(f'collision1: {test_collision(blue_plane, purple_plane.vertices[0])}')
+        pos_text.update_text_str(
+            f'x: {np.round(render_processing.camera.x, 4)} | y: {np.round(render_processing.camera.y, 4)}| z: {np.round(render_processing.camera.z, 4)}')
+        angles_text.update_text_str(
+            f'yaw: {np.round(render_processing.camera.yaw, 4)} | pitch: {np.round(render_processing.camera.pitch, 4)}')
+        # collision1_text.text_blit(base_surface)
+        pos_text.text_blit(base_surface)
+        angles_text.text_blit(base_surface)
 
         if fullscreen:
             scaled_surface = pygame.transform.scale(base_surface, (screen_width, screen_height))
@@ -384,7 +405,7 @@ def main():
         clock.tick(60)
 
     pygame.quit()
-    #arduino.stop()
+    # arduino.stop()
     sys.exit()
 
 
