@@ -10,8 +10,8 @@ class Vertex:
     supports homogeneous coordinates and updating position
     """
 
-    def __init__(self, x: float, y: float, z: float):
-        self.vector = np.array([x, y, z])
+    def __init__(self, x: float, y: float, z: float, w: float=1):
+        self.homogeneous_vector = np.array([x, y, z, w])
 
     @property
     def x(self):
@@ -26,11 +26,11 @@ class Vertex:
         return self.vector[2]
 
     @property
-    def homogeneous_vector(self):
-        return np.append(self.vector, 1)  # homogeneous coords with w = 1
+    def vector(self):
+        return self.homogeneous_vector[:3]
 
-    def update(self, x: float, y: float, z: float):
-        self.vector = np.array([x, y, z])
+    def update(self, x: float, y: float, z: float, w: float):
+        self.homogeneous_vector = np.array([x, y, z, w])
 
 
 @dataclass
