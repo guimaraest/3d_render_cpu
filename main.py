@@ -8,25 +8,55 @@ import rendering
 
 WHITE_COLOR = (245, 249, 230)
 PINK_COLOR = (221, 200, 196)
+LIGHT_GRAY_COLOR = (205, 209, 190)
 GRAY_COLOR = (70, 70, 70)
 OCEAN_COLOR = (67, 188, 205)
 PURPLE_COLOR = (102, 46, 155)
 BLACK_COLOR = (20, 18, 4)
 FIXED_WIDTH, FIXED_HEIGHT = 1600, 900
 FOV = 90
+def chat_commands(chat_input, scope):
+    if chat_input.startswith('/'):
+        parts = chat_input[1:].split(' ', 1)
+        command_name = parts[0]
+
+        if command_name == 'execute' and len(parts) > 1:
+            code_to_run = parts[1]
+            try:
+                exec(code_to_run, scope)
+            except Exception as exec_error:
+                print(f'Error: {exec_error}')
+            return ''
+        else:
+            return f'Unknown command: {command_name}'
+    else:
+        print(chat_input)
+        return ''
+
+def camera_rotation(camera):
+    dx, dy = pygame.mouse.get_rel()
+
+    camera.yaw += dx / 5
+    camera.yaw %= 360
+    if camera.yaw > 180:
+        camera.yaw -= 360
+    elif camera.yaw < -180:
+        camera.yaw += 360
+
+    camera.pitch -= dy / 5
+    camera.pitch = max(-89, min(89, camera.pitch))
+
+    pygame.mouse.set_pos((400, 400))
 
 
 def camera_movement(camera):
-    dx, dy = pygame.mouse.get_rel()
     keys = pygame.key.get_pressed()
-    camera.yaw += dx / 5
-    camera.pitch += dy / 5
-    camera.pitch = max(-89, min(89, camera.pitch))
-    pygame.mouse.set_pos((400, 400))
+
     if keys[pygame.K_LCTRL]:
         velocity = 2
     else:
         velocity = 1
+
     if keys[pygame.K_d]:
         camera.x += math.sin(math.radians(90 + camera.yaw)) * velocity / 2
         camera.z += math.cos(math.radians(90 + camera.yaw)) * velocity / 2
@@ -67,88 +97,23 @@ class Text:
         base_surface.blit(self.surf, self.rect.topleft)
 
 
-class Render:
-    def __init__(self, fov, screen_width, screen_height):
-        # TODO: pass screen, better culling, refactoring triangle rendering, textures
-        self.screen_width = screen_width
-        self.screen_height = screen_height
-        self.aspect = screen_width / screen_height
-        self.camera = rendering.Camera(0, 0, 0, 0, 0)
-        self.fov = fov
-        self.x_proj, self.y_proj = self.projection_coefficient()
-        self.far = 1000
-        self.near = 0.1
-        self.update_projection_matrix()
-        self.view_matrix = self.camera.calculate_view_matrix()
-
-    def projection_coefficient(self):
-        x_projection_coefficient = math.tan(math.radians(self.fov / 2))
-        y_projection_coefficient = math.atan(math.tan(math.radians(self.fov) / 2) / self.aspect)
-        return x_projection_coefficient, y_projection_coefficient
-
-    def view_space_project(self, point):
-        return self.view_matrix @ point.homogeneous_vector
-
-    def update_projection_matrix(self):
-        '''
-        updates the projection matrix using the current field of view, aspect ratio, near, and far planes
-
-        :return: None
-        '''
-
-        f = 0.5 / np.tan(np.radians(self.fov) / 2)
-
-        self.proj_matrix = np.array([
-            [f / self.aspect, 0, 0, 0],
-            [0, f, 0, 0],
-            [0, 0, (self.far + self.near) / (self.near - self.far),
-             (2 * self.far * self.near) / (self.near - self.far)],
-            [0, 0, -1, 0]
-        ])
-
-    def cull(self, vspace_vector):
-        if vspace_vector[2] < 0:
-            return True
-        return False
-
-    def project(self, view_space_vector):
-        projected = view_space_vector @ self.proj_matrix
-        if projected[3] != 0:
-            projected = projected / projected[3]
-        else:
-            raise ZeroDivisionError
-
-        screen_x = (projected[0] + 1) * (self.screen_width / 2)
-        screen_y = (1 - projected[1]) * (self.screen_height / 2)
-
-        return screen_x, screen_y
-
-    def draw(self, point, surface):
-        if point.is_on_screen:
-            pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 3)
-
-    def update(self):
-        camera_movement(self.camera)
-        self.view_matrix = self.camera.calculate_view_matrix()
-
-
 class PointWrapper:
     def __init__(self, renderer, x, y, z):
         self.renderer = renderer
-        self.point = engine.Point(x, y, z)
-        self.view_space_vector = self.renderer.view_space_project(self.point)
+        self.point = engine.Vertex(x, y, z)
+        self.view_space_vector = self.renderer.view_space_transform(self.point)
         if self.renderer.cull(self.view_space_vector):
             self.is_on_screen = True
-            self.screen_coords = self.renderer.project(self.view_space_vector)
+            self.screen_coords = self.renderer.screen_project(self.view_space_vector)
         else:
             self.is_on_screen = False
 
     def update(self, x, y, z):
-        self.point = engine.Point(x, y, z)
-        self.view_space_vector = self.renderer.view_space_project(self.point)
+        self.point = engine.Vertex(x, y, z)
+        self.view_space_vector = self.renderer.view_space_transform(self.point)
         if self.renderer.cull(self.view_space_vector):
             self.is_on_screen = True
-            self.screen_coords = self.renderer.project(self.view_space_vector)
+            self.screen_coords = self.renderer.screen_project(self.view_space_vector)
         else:
             self.is_on_screen = False
 
@@ -172,8 +137,6 @@ class Vertex:
         self.y = self.y_offset + self.obj_center[1]
         self.z = self.z_offset + self.obj_center[2]
         self.point.update(self.x, self.y, self.z)
-        if self.point.is_on_screen:
-            print(f'v: {self.x, self.y} p: {self.point.point} vs: {self.point.view_space_vector}')
 
     def draw(self, surface):
         self.renderer.draw(self.point, surface)
@@ -312,7 +275,7 @@ def test_collision(plane, point):
 def main():
     # arduino = arduinoserial.SerialConnection('COM6', 9600)
     pygame.init()
-    render_processing = Render(FOV, FIXED_WIDTH, FIXED_HEIGHT)
+    render_processing = rendering.Render(FOV, FIXED_WIDTH, FIXED_HEIGHT)
 
     clock = pygame.time.Clock()
     base_surface = pygame.Surface((FIXED_WIDTH, FIXED_HEIGHT))
@@ -327,9 +290,16 @@ def main():
 
     window = True
 
+    chat_input = ''
+    is_chat_active = False
+
     # collision1_text = Text('collision1', color=BLACK_COLOR, topleft_pos=(10, 10), font_size=30)
-    pos_text = Text('x | y | z', color=PURPLE_COLOR, topleft_pos=(10, 10), font_size=30)
-    angles_text = Text('yaw | pitch', color=PURPLE_COLOR, topleft_pos=(10, 40), font_size=30)
+    pos_text = Text('x | y | z', color=PURPLE_COLOR, topleft_pos=(10, 10), font_size=25)
+    angles_text = Text('yaw | pitch', color=PURPLE_COLOR, topleft_pos=(10, 35), font_size=25)
+
+    chat_text = Text('', color=GRAY_COLOR, topleft_pos=(0, 840), font_size=25)
+    chat_box = pygame.Surface((750, chat_text.surf.get_height()))
+    chat_box.fill(LIGHT_GRAY_COLOR)
 
     cube1 = Cube(render_processing, 10, (0, 0, 0), GRAY_COLOR)
     cube2 = Cube(render_processing, 10, (100, 0, 0), OCEAN_COLOR)
@@ -351,16 +321,37 @@ def main():
                 window = False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    window = False
+                    if is_chat_active:
+                        is_chat_active = not is_chat_active
+                        pygame.mouse.set_visible(False)
+                        pygame.mouse.set_pos((400, 400))
+                        pygame.mouse.get_rel()
+                        chat_input = ''
+                    else:
+                        window = False
                 if event.key == pygame.K_F11:
                     fullscreen = not fullscreen
                     if fullscreen:
                         screen = pygame.display.set_mode((screen_width, screen_height), pygame.FULLSCREEN)
                     else:
                         screen = pygame.display.set_mode((800, 450))
+                if event.key == pygame.K_RETURN and is_chat_active:
+                    chat_input = chat_commands(chat_input, locals())
+                elif is_chat_active:
+                    if event.key == pygame.K_BACKSPACE:
+                        chat_input = chat_input[:-1]
+                    else:
+                        chat_input += event.unicode
+                if event.key == pygame.K_y:
+                    if not is_chat_active:
+                        is_chat_active = True
+                        pygame.mouse.set_visible(True)
 
         base_surface.fill(WHITE_COLOR)
         render_processing.update()
+        if not is_chat_active:
+            camera_movement(render_processing.camera)
+            camera_rotation(render_processing.camera)
 
         cube1.update()
         cube2.update()
@@ -386,6 +377,7 @@ def main():
         # purple_wrapper.update()
 
         # collision1_text.update_text_str(f'collision1: {test_collision(blue_plane, purple_plane.vertices[0])}')
+
         pos_text.update_text_str(
             f'x: {np.round(render_processing.camera.x, 4)} | y: {np.round(render_processing.camera.y, 4)}| z: {np.round(render_processing.camera.z, 4)}')
         angles_text.update_text_str(
@@ -393,6 +385,11 @@ def main():
         # collision1_text.text_blit(base_surface)
         pos_text.text_blit(base_surface)
         angles_text.text_blit(base_surface)
+
+        if is_chat_active:
+            chat_text.update_text_str(f'chat: {chat_input}')
+            base_surface.blit(chat_box, chat_text.rect)
+            chat_text.text_blit(base_surface)
 
         if fullscreen:
             scaled_surface = pygame.transform.scale(base_surface, (screen_width, screen_height))
