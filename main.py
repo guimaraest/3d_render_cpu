@@ -15,6 +15,8 @@ PURPLE_COLOR = (102, 46, 155)
 BLACK_COLOR = (20, 18, 4)
 FIXED_WIDTH, FIXED_HEIGHT = 1600, 900
 FOV = 90
+
+
 def chat_commands(chat_input, scope):
     if chat_input.startswith('/'):
         parts = chat_input[1:].split(' ', 1)
@@ -33,17 +35,18 @@ def chat_commands(chat_input, scope):
         print(chat_input)
         return ''
 
-def camera_rotation(camera):
+
+def camera_rotation(camera, sensitivity = 1):
     dx, dy = pygame.mouse.get_rel()
 
-    camera.yaw += dx / 5
+    camera.yaw += dx * sensitivity / 5
     camera.yaw %= 360
     if camera.yaw > 180:
         camera.yaw -= 360
     elif camera.yaw < -180:
         camera.yaw += 360
 
-    camera.pitch -= dy / 5
+    camera.pitch -= dy * sensitivity / 5
     camera.pitch = max(-89, min(89, camera.pitch))
 
     pygame.mouse.set_pos((400, 400))
@@ -100,7 +103,7 @@ class Text:
 class PointWrapper:
     def __init__(self, renderer, x, y, z):
         self.renderer = renderer
-        self.point = engine.Vertex(x, y, z)
+        self.point = engine.Vector(x, y, z)
         self.view_space_vector = self.renderer.view_space_transform(self.point)
         if self.renderer.cull(self.view_space_vector):
             self.is_on_screen = True
@@ -109,7 +112,7 @@ class PointWrapper:
             self.is_on_screen = False
 
     def update(self, x, y, z):
-        self.point = engine.Vertex(x, y, z)
+        self.point = engine.Vector(x, y, z)
         self.view_space_vector = self.renderer.view_space_transform(self.point)
         if self.renderer.cull(self.view_space_vector):
             self.is_on_screen = True

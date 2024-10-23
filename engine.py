@@ -3,51 +3,24 @@ import pygame
 import numpy as np
 from dataclasses import dataclass
 
-
-class Vertex:
-    """
-    represents a 3D vertex with local coordinates
-    supports homogeneous coordinates and updating position
-    """
-
-    def __init__(self, x: float, y: float, z: float, w: float=1):
-        self.homogeneous_vector = np.array([x, y, z, w])
-
-    @property
-    def x(self):
-        return self.vector[0]
-
-    @property
-    def y(self):
-        return self.vector[1]
-
-    @property
-    def z(self):
-        return self.vector[2]
-
-    @property
-    def vector(self):
-        return self.homogeneous_vector[:3]
-
-    def update(self, x: float, y: float, z: float, w: float):
-        self.homogeneous_vector = np.array([x, y, z, w])
-
-
 @dataclass
-class Point:
-    x: float
-    y: float
-    z: float
+class Vector:
+    """
+    easily manages 3d and 4d representations into a single vector
+    """
+    x: float = 0
+    y: float = 0
+    z: float = 0
     w: float = 1
 
     @property
-    def vector(self):
-        # vector
+    def vec3d(self):
+        # 3d vector
         return np.array([self.x, self.y, self.z])
 
     @property
-    def homogeneous_vector(self):
-        # homogeneous coordinates
+    def vec4d(self):
+        # 4d vector (homogeneous coordinates)
         return np.array([self.x, self.y, self.z, self.w])
 
     def update(self, x: float, y: float, z: float):
@@ -58,21 +31,22 @@ class Point:
 
 class Triangle:
     def __init__(self, vertex0, vertex1, vertex2):
-        self.vertex0 = Vertex(vertex0[0], vertex0[1], vertex0[2])
-        self.vertex1 = Vertex(vertex1[0], vertex1[1], vertex1[2])
-        self.vertex2 = Vertex(vertex2[0], vertex2[1], vertex2[2])
+        self.vertex0 = Vector(vertex0[0], vertex0[1], vertex0[2])
+        self.vertex1 = Vector(vertex1[0], vertex1[1], vertex1[2])
+        self.vertex2 = Vector(vertex2[0], vertex2[1], vertex2[2])
         self.vertices = (self.vertex0, self.vertex1, self.vertex2)
-        self.normal_vector = self.calculate_normal()
 
-    def calculate_normal(self):
+    @property
+    def normal(self):
         """
         calculates cross product of arbitrary vectors in the plane to obtain the normal vector
         :return: normal_vector
         """
-        A_vector = self.vertex1.vector - self.vertex0.vector
-        B_vector = self.vertex2.vector - self.vertex0.vector
-        return np.cross(A_vector, B_vector)
-
+        A = self.vertex1.vec3d - self.vertex0.vec3d
+        B = self.vertex2.vec3d - self.vertex0.vec3d
+        normal = np.cross(A, B)
+        m = np.linalg.norm(normal)
+        return Vector(*(normal / m)) if m > 0 else Vector()
 
 class Obj:
     """
