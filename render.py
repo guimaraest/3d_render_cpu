@@ -2,7 +2,6 @@ import math
 import pygame
 import numpy as np
 import engine
-from engine import Vector
 
 WHITE_COLOR = (245, 249, 230)
 PINK_COLOR = (221, 200, 196)
@@ -51,11 +50,11 @@ class Camera:
 
 
 class Render:
-    def __init__(self, fov, screen_width, screen_height):
+    def __init__(self, fov, screen_surf, screen_width, screen_height):
         # TODO: pass screen, better culling, clipping, refactoring triangle rendering, textures
+        self.screen_surf = screen_surf
         self.screen_width = screen_width
         self.screen_height = screen_height
-        self.aspect = screen_width / screen_height
         self.camera = Camera(0, 0, 0, 0, 0)
         self.fov = fov
         self.far = 1000
@@ -64,16 +63,16 @@ class Render:
         self.view_matrix = self.calculate_view_matrix()
 
     def calculate_projection_matrix(self):
-        '''
-        updates the projection matrix using the current field of view, aspect ratio, near, and far planes
-
-        :return: projection matrix
-        '''
+        """
+        calculates the projection matrix using the current field of view, aspect ratio, near, and far values
+        :return: 4x4 projection matrix
+        """
 
         f = 0.5 / np.tan(np.radians(self.fov) / 2)
+        a = self.screen_width / self.screen_height
 
         return np.array([
-            [f / self.aspect, 0, 0, 0],
+            [f / a, 0, 0, 0],
             [0, f, 0, 0],
             [0, 0, (self.far + self.near) / (self.near - self.far),
              (2 * self.far * self.near) / (self.near - self.far)],
@@ -82,9 +81,8 @@ class Render:
 
     def calculate_view_matrix(self):
         """
-        calculates rotation and translation matrices for homogeneous coordinates
-
-        :return: None
+        calculates view matrix using rotation and translation matrices
+        :return: 4x4 view matrix
         """
 
         radians_yaw = math.radians(self.camera.yaw)
@@ -123,9 +121,7 @@ class Render:
         :param vertex: view space vertex
         :return: will be rendered boolean
         """
-        if vertex.z < 0:
-            return True
-        return False
+        raise NotImplementedError
 
     def screen_project(self, vertex):
         projected = vertex.vec4d @ self.proj_matrix
@@ -143,31 +139,33 @@ class Render:
         if point.is_on_screen:
             pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 3)
 
-    def render_triangle(self, triangle, surf):
+    def render_object(self, obj):
+        print('test')
+        world_matrix = self.view_matrix @ obj.translation_matrix
+
+        for triangle in obj.triangles:
+            transformed_triangle = engine.Triangle((world_matrix @ np.append(triangle.v0, 1)),
+                                                   (world_matrix @ np.append(triangle.v1, 1)),
+                                                   (world_matrix @ np.append(triangle.v2, 1)))
+            self.render_triangle(transformed_triangle)
+
+    def render_triangle(self, triangle):
+        # TODO: backface culling
         """
-        Renders a filled triangle from 3D to 2D screen space and draws it on the given surface.
-        Also draws the normal of the triangle.
-
-        :param triangle: A Triangle object containing 3 vertices.
-        :param surf: The surface to draw on (e.g., screen).
+        renders triangle
+        :param triangle: triangle data
         """
-        # Transform vertices into view space
-        view_vertices = [self.view_space_transform(vertex) for vertex in triangle.vertices]
 
-        # Cull the triangle if any vertex is outside the view frustum
-        for vertex in view_vertices:
-            if not self.cull(vertex):
-                return
+        if triangle.v0[2] <= 0:
+            return
+        if triangle.v1[2] <= 0:
+            return
+        if triangle.v2[2] <= 0:
+            return
 
-        # Project the vertices to 2D screen space
-        screen_vertices = [self.screen_project(vertex) for vertex in view_vertices]
+        screen_vertices = [self.screen_project(vertex) for vertex in triangle.vertices]
 
-        # Draw the filled triangle
-        pygame.draw.polygon(surf, (0, 0, 0), screen_vertices)
-
-        # Optionally, draw the wireframe
-        pygame.draw.line(surf, (255, 255, 255), screen_vertices[0], screen_vertices[1], 5)
-        pygame.draw.line(surf, (255, 255, 255), screen_vertices[1], screen_vertices[2], 5)
-        pygame.draw.line(surf, (255, 255, 255), screen_vertices[0], screen_vertices[2], 5)
-
-
+        # wireframe
+        pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[0], screen_vertices[1], 5)
+        pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[1], screen_vertices[2], 5)
+        pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[0], screen_vertices[2], 5)

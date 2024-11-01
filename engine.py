@@ -31,72 +31,56 @@ class Vector:
 
 class Triangle:
     def __init__(self, vertex0, vertex1, vertex2):
-        self.vertex0 = Vector(vertex0[0], vertex0[1], vertex0[2])
-        self.vertex1 = Vector(vertex1[0], vertex1[1], vertex1[2])
-        self.vertex2 = Vector(vertex2[0], vertex2[1], vertex2[2])
-        self.vertices = (self.vertex0, self.vertex1, self.vertex2)
+        self.v0 = np.array([vertex0[0], vertex0[1], vertex0[2]])
+        self.v1 = np.array([vertex1[0], vertex1[1], vertex1[2]])
+        self.v2 = np.array([vertex2[0], vertex2[1], vertex2[2]])
 
     @property
-    def normal(self):
-        """
-        calculates cross product of arbitrary vectors in the plane to obtain the normal vector
-        :return: normal_vector
-        """
-        A = self.vertex1.vec3d - self.vertex0.vec3d
-        B = self.vertex2.vec3d - self.vertex0.vec3d
-        normal = np.cross(A, B)
-        m = np.linalg.norm(normal)
-        return Vector(*(normal / m)) if m > 0 else Vector()
+    def center(self):
+        return (self.v0 + self.v1 + self.v2) / 3
 
-class Obj:
-    """
-    represents a 3D object defined by a center and a list of triangles
-    """
+class CubeBuilder:
+    class Cube:
+        def __init__(self, center):
+            self.center = center
+            self.vertices = []
+            self.edges = []
+            self.translation_matrix = np.array([
+                [1, 0, 0, center.x],
+                [0, 1, 0, center.y],
+                [0, 0, 1, center.z],
+                [0, 0, 0, 1]])
 
-    def __init__(self, center, triangles):
-        self.center = np.array(center)
-        self.triangles = triangles
-
-
-class ObjBuilder:
-    """
-    abstract builder interface for constructing 3D objects
-    """
-
-    def set_center(self, center):
-        raise NotImplementedError
-
-    def add_plane(self, *args):
-        raise NotImplementedError
-
-    def calculate_hitbox(self):
-        raise NotImplementedError
-
-    def get_object(self):
-        raise NotImplementedError
-
-
-class ConcreteTriangularBuilder(ObjBuilder):
+class ObjectBuilder:
     """
     concrete builder for constructing a cube as an Obj
     """
+    class Object:
+        def __init__(self, center):
+            self.center = np.array(center)
+            self.triangles = []
+            self.translation_matrix = np.array([
+                [1, 0, 0, center[0]],
+                [0, 1, 0, center[1]],
+                [0, 0, 1, center[2]],
+                [0, 0, 0, 1]])
 
-    def __init__(self):
-        self.obj = Obj(center=(0, 0, 0), triangles=[])
+    def build_new_object(self, center):
+        self.obj = ObjectBuilder.Object(center)
 
-    def set_center(self, center):
-        self.obj.center = np.array(center)
-
-    def add_plane(self, vertex0, vertex1, vertex2):
+    def create_triangle(self, vertex0, vertex1, vertex2):
         triangle = Triangle(vertex0, vertex1, vertex2)
         self.obj.triangles.append(triangle)
+
+    def define_hitbox(self):
+        raise NotImplementedError
 
     def get_object(self):
         return self.obj
 
-def construct_cube(builder: ObjBuilder, center=(0, 0, 0)):
-    builder.set_center(center)
-    half_size = 10
+def construct_cube(builder, edge_length, center=(0, 0, 0)):
+    builder.build_new_object(center)
+    half_size = edge_length / 2
     vertices = [
         (-half_size, -half_size, -half_size),
         ( half_size, -half_size, -half_size),
@@ -107,16 +91,16 @@ def construct_cube(builder: ObjBuilder, center=(0, 0, 0)):
         ( half_size,  half_size,  half_size),
         (-half_size,  half_size,  half_size),
     ]
-    builder.add_plane(vertices[0], vertices[1], vertices[2])
-    builder.add_plane(vertices[0], vertices[2], vertices[3])
-    builder.add_plane(vertices[4], vertices[5], vertices[6])
-    builder.add_plane(vertices[4], vertices[6], vertices[7])
-    builder.add_plane(vertices[0], vertices[1], vertices[5])
-    builder.add_plane(vertices[0], vertices[5], vertices[4])
-    builder.add_plane(vertices[2], vertices[3], vertices[7])
-    builder.add_plane(vertices[2], vertices[7], vertices[6])
-    builder.add_plane(vertices[1], vertices[2], vertices[6])
-    builder.add_plane(vertices[1], vertices[6], vertices[5])
-    builder.add_plane(vertices[0], vertices[3], vertices[7])
-    builder.add_plane(vertices[0], vertices[7], vertices[4])
+    builder.create_triangle(vertices[0], vertices[1], vertices[2])
+    builder.create_triangle(vertices[0], vertices[2], vertices[3])
+    builder.create_triangle(vertices[4], vertices[5], vertices[6])
+    builder.create_triangle(vertices[4], vertices[6], vertices[7])
+    builder.create_triangle(vertices[0], vertices[1], vertices[5])
+    builder.create_triangle(vertices[0], vertices[5], vertices[4])
+    builder.create_triangle(vertices[2], vertices[3], vertices[7])
+    builder.create_triangle(vertices[2], vertices[7], vertices[6])
+    builder.create_triangle(vertices[1], vertices[2], vertices[6])
+    builder.create_triangle(vertices[1], vertices[6], vertices[5])
+    builder.create_triangle(vertices[0], vertices[3], vertices[7])
+    builder.create_triangle(vertices[0], vertices[7], vertices[4])
     return builder.get_object()

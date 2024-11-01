@@ -3,7 +3,7 @@ import pygame
 import sys
 import engine
 import arduinoserial
-import rendering
+import render
 import numpy as np
 
 WHITE_COLOR = (245, 249, 230)
@@ -1031,6 +1031,60 @@ class Render:
     def draw(self, point, surface):
         if point.is_on_screen:
             pygame.draw.circle(surface, (0, 0, 0), point.screen_coords, 5)
+
+
+
+
+
+    def calculate_plane_equation(self):
+        """ --GPT CODE-- """
+        # Choose three vertices
+        p1, p2, p3 = self.vertices[0], self.vertices[1], self.vertices[2]
+
+        # Calculate the normal vector using the cross product
+        u = (p2.x - p1.x, p2.y - p1.y, p2.z - p1.z)  # Vector p1 to p2
+        v = (p3.x - p1.x, p3.y - p1.y, p3.z - p1.z)  # Vector p1 to p3
+
+        # Cross product u x v
+        A = u[1] * v[2] - u[2] * v[1]
+        B = u[2] * v[0] - u[0] * v[2]
+        C = u[0] * v[1] - u[1] * v[0]
+
+        # Calculate D using point p1
+        D = -(A * p1.x + B * p1.y + C * p1.z)
+
+        return (A, B, C, D)  # Returns coefficients of the plane equation
+
+    def update(self):
+        super().update()
+        self.plane_equation = self.calculate_plane_equation()
+
+
+class ObjMovWrapper:
+    def __init__(self, obj, keyid):
+        self.keyid = keyid
+        self.obj = obj
+
+    def update(self):
+        keys = pygame.key.get_pressed()
+        velocity = 2
+        if self.keyid is not None:
+            if not keys[self.keyid]:
+                return
+        if keys[pygame.K_LEFT]:
+            self.obj.x -= velocity
+        if keys[pygame.K_RIGHT]:
+            self.obj.x += velocity
+        if keys[pygame.K_DOWN]:
+            self.obj.z -= velocity
+        if keys[pygame.K_UP]:
+            self.obj.z += velocity
+
+
+def test_collision(plane, point):
+    equation = point.x * plane.plane_equation[0] + point.y * plane.plane_equation[1] + point.z * plane.plane_equation[
+        2] + plane.plane_equation[3]
+    return equation
 
 '''
 
