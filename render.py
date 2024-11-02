@@ -170,26 +170,21 @@ class Render:
                 world_matrix @ np.append(triangle.v1, 1),
                 world_matrix @ np.append(triangle.v2, 1)
             )
+            transformed_triangle.color = triangle.color
             self.scene_triangles.append(transformed_triangle)
 
     def render_scene(self):
-        self.scene_triangles.sort(key=lambda tri: (tri.v0[2] + tri.v1[2] + tri.v2[2]) / 3, reverse=True)
+        self.scene_triangles.sort(key=lambda tri: (tri.v0[2] + tri.v1[2] + tri.v2[2]) / 3)
 
         for triangle in self.scene_triangles:
             self.render_triangle(triangle)
+        self.scene_triangles.clear()
 
     def render_triangle(self, triangle):
         """
         renders triangle
         :param triangle: triangle data
         """
-        # vdir = c - self.camera.center[:3]
-        # n = np.linalg.norm(vdir)
-        # norm_vdir = vdir / n if n != 0 else vdir
-        # normal = calculate_triangle_normal(triangle.vertices)
-        # if np.dot(norm_vdir, normal) < 0:
-            # return
-
         for v in triangle.vertices:
             if v[2] >= 0:
                 return
@@ -197,9 +192,9 @@ class Render:
         screen_vertices = [self.screen_project(vertex) for vertex in triangle.vertices]
 
         # filled triangle
-        pygame.draw.polygon(self.screen_surf, (230, 255, 255), screen_vertices)
+        pygame.draw.polygon(self.screen_surf, triangle.color, screen_vertices)
 
         # wireframe
-        pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[0], screen_vertices[1], 5)
-        pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[1], screen_vertices[2], 5)
-        pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[0], screen_vertices[2], 5)
+        pygame.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[1], 5)
+        pygame.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[1], screen_vertices[2], 5)
+        pygame.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[2], 5)

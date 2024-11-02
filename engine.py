@@ -76,8 +76,9 @@ class ObjectBuilder:
     def build_new_object(self, center):
         self.obj = ObjectBuilder.Object(center)
 
-    def create_triangle(self, vertex0, vertex1, vertex2):
+    def create_triangle(self, vertex0, vertex1, vertex2, color):
         triangle = Triangle(vertex0, vertex1, vertex2)
+        triangle.color = color
         self.obj.triangles.append(triangle)
 
     def define_hitbox(self):
@@ -87,7 +88,7 @@ class ObjectBuilder:
         return self.obj
 
 
-def construct_cube(builder, edge_length, center=(0, 0, 0)):
+def construct_cube(builder, edge_length, center=(0, 0, 0), color=(255, 255, 255)):
     builder.build_new_object(center)
     half_size = edge_length / 2
     vertices = [
@@ -100,16 +101,38 @@ def construct_cube(builder, edge_length, center=(0, 0, 0)):
         (half_size, half_size, half_size),
         (-half_size, half_size, half_size),
     ]
-    builder.create_triangle(vertices[0], vertices[1], vertices[2])
-    builder.create_triangle(vertices[0], vertices[2], vertices[3])
-    builder.create_triangle(vertices[4], vertices[5], vertices[6])
-    builder.create_triangle(vertices[4], vertices[6], vertices[7])
-    builder.create_triangle(vertices[0], vertices[1], vertices[5])
-    builder.create_triangle(vertices[0], vertices[5], vertices[4])
-    builder.create_triangle(vertices[2], vertices[3], vertices[7])
-    builder.create_triangle(vertices[2], vertices[7], vertices[6])
-    builder.create_triangle(vertices[1], vertices[2], vertices[6])
-    builder.create_triangle(vertices[1], vertices[6], vertices[5])
-    builder.create_triangle(vertices[0], vertices[3], vertices[7])
-    builder.create_triangle(vertices[0], vertices[7], vertices[4])
+    builder.create_triangle(vertices[0], vertices[1], vertices[2], color)
+    builder.create_triangle(vertices[0], vertices[2], vertices[3], color)
+    builder.create_triangle(vertices[4], vertices[5], vertices[6], color)
+    builder.create_triangle(vertices[4], vertices[6], vertices[7], color)
+    builder.create_triangle(vertices[0], vertices[1], vertices[5], color)
+    builder.create_triangle(vertices[0], vertices[5], vertices[4], color)
+    builder.create_triangle(vertices[2], vertices[3], vertices[7], color)
+    builder.create_triangle(vertices[2], vertices[7], vertices[6], color)
+    builder.create_triangle(vertices[1], vertices[2], vertices[6], color)
+    builder.create_triangle(vertices[1], vertices[6], vertices[5], color)
+    builder.create_triangle(vertices[0], vertices[3], vertices[7], color)
+    builder.create_triangle(vertices[0], vertices[7], vertices[4], color)
+    return builder.get_object()
+
+
+def construct_pyramid(builder, base_length, height, center=(0, 0, 0), color=(255, 255, 255)):
+    builder.build_new_object(center)
+    half_base = base_length / 2
+    vertices = [
+        (-half_base, -half_base, 0),
+        (half_base, -half_base, 0),
+        (half_base, half_base, 0),
+        (-half_base, half_base, 0),
+        (0, 0, height)  # apex of the pyramid
+    ]
+    # Base
+    builder.create_triangle(vertices[0], vertices[1], vertices[2], color)
+    builder.create_triangle(vertices[0], vertices[2], vertices[3], color)
+    # Sides
+    builder.create_triangle(vertices[0], vertices[1], vertices[4], color)
+    builder.create_triangle(vertices[1], vertices[2], vertices[4], color)
+    builder.create_triangle(vertices[2], vertices[3], vertices[4], color)
+    builder.create_triangle(vertices[3], vertices[0], vertices[4], color)
+
     return builder.get_object()

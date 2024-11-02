@@ -3,10 +3,8 @@ import numpy as np
 import pygame
 import sys
 import engine
-import arduinoserial
 import render
-
-# arduino = arduinoserial.SerialConnection('COM6')
+import time
 
 WHITE_COLOR = (245, 249, 230)
 PINK_COLOR = (221, 200, 196)
@@ -38,7 +36,7 @@ def chat_commands(chat_input, scope):
         return ''
 
 
-def camera_rotation(camera, sensitivity = 1):
+def camera_rotation(camera, sensitivity=1):
     dx, dy = pygame.mouse.get_rel()
 
     camera.yaw += dx * sensitivity / 5
@@ -52,6 +50,7 @@ def camera_rotation(camera, sensitivity = 1):
     camera.pitch = max(-89, min(89, camera.pitch))
 
     pygame.mouse.set_pos((400, 400))
+
 
 def camera_arduino_movement(camera, arduino):
     print(arduino.values)
@@ -80,6 +79,7 @@ def camera_arduino_movement(camera, arduino):
         camera.y -= 1
     if arduino.values[0] > 600:
         camera.y += 4
+
 
 def camera_movement(camera):
     keys = pygame.key.get_pressed()
@@ -129,151 +129,6 @@ class Text:
         base_surface.blit(self.surf, self.rect.topleft)
 
 
-class PointWrapper:
-    def __init__(self, renderer, x, y, z):
-        self.renderer = renderer
-        self.point = engine.Vector(x, y, z)
-        self.view_space_vector = self.renderer.view_space_transform(self.point)
-        if self.view_space_vector.z <= 0:
-            self.is_on_screen = True
-            self.screen_coords = self.renderer.screen_project(self.view_space_vector.vec3d)
-        else:
-            self.is_on_screen = False
-
-    def update(self, x, y, z):
-        self.point = engine.Vector(x, y, z)
-        self.view_space_vector = self.renderer.view_space_transform(self.point)
-        if self.view_space_vector.z <= 0:
-            self.is_on_screen = True
-            self.screen_coords = self.renderer.screen_project(self.view_space_vector.vec3d)
-        else:
-            self.is_on_screen = False
-
-
-class Vertex:
-    def __init__(self, x_offset, y_offset, z_offset, center, edge_length, renderer):
-        self.renderer = renderer
-        self.obj_center = center
-        self.edge_length = edge_length
-        self.x_offset = x_offset
-        self.y_offset = y_offset
-        self.z_offset = z_offset
-        self.x = self.x_offset + self.obj_center[0]
-        self.y = self.y_offset + self.obj_center[1]
-        self.z = self.z_offset + self.obj_center[2]
-        self.point = PointWrapper(renderer, self.x, self.y, self.z)
-
-    def update_vertex(self, center):
-        self.obj_center = center
-        self.x = self.x_offset + self.obj_center[0]
-        self.y = self.y_offset + self.obj_center[1]
-        self.z = self.z_offset + self.obj_center[2]
-        self.point.update(self.x, self.y, self.z)
-
-    def draw(self, surface):
-        self.renderer.draw(self.point, surface)
-
-
-class Obj:
-    def __init__(self, renderer, edge_length=5, center=(0, 0, 100), color=(0, 0, 0), x_axis_rotation=0,
-                 y_axis_rotation=0,
-                 z_axis_rotation=0):
-        self.renderer = renderer
-        self.color = color
-        self.edge_length = edge_length
-        self.x = center[0]
-        self.y = center[1]
-        self.z = center[2]
-        self.vertices = []
-        self.edges = []
-
-    def update(self):
-        for vertex in self.vertices:
-            vertex.update_vertex((self.x, self.y, self.z))
-
-    def draw(self, surf):
-        for vertex in self.vertices:
-            vertex.draw(surf)
-        for edge in self.edges:
-            if edge[0].point.is_on_screen and edge[1].point.is_on_screen:
-                pygame.draw.line(surf, self.color, edge[0].point.screen_coords, edge[1].point.screen_coords, 3)
-
-
-class Cube(Obj):
-    def __init__(self, renderer, edge_length=5, center=(0, 0, 100), color=(0, 0, 0), x_axis_rotation=0,
-                 y_axis_rotation=0,
-                 z_axis_rotation=0):
-        super().__init__(renderer, edge_length, center, color, x_axis_rotation,
-                         y_axis_rotation,
-                         z_axis_rotation)
-
-        self.vertices.extend(
-            Vertex(x, y, z, (self.x, self.y, self.z), self.edge_length, self.renderer)
-            for x in (-self.edge_length, self.edge_length)
-            for y in (-self.edge_length, self.edge_length)
-            for z in (-self.edge_length, self.edge_length)
-        )
-
-        self.edges = [
-            (vertex1, vertex2)
-            for i, vertex1 in enumerate(self.vertices)
-            for vertex2 in self.vertices[i + 1:]
-            if sum(
-                (vertex1.x == vertex2.x,
-                 vertex1.y == vertex2.y,
-                 vertex1.z == vertex2.z)
-            ) >= 2
-        ]
-
-class Plane(Obj):
-    def __init__(self, renderer, edge_length=5, center=(0, 0, 100), color=(0, 0, 0), x_axis_rotation=0,
-                 y_axis_rotation=0,
-                 z_axis_rotation=0):
-        super().__init__(renderer, edge_length, center, color, x_axis_rotation,
-                         y_axis_rotation,
-                         z_axis_rotation)
-
-        self.vertices.extend(
-            Vertex(x, y, self.z, (self.x, self.y, self.z), self.edge_length, self.renderer)
-            for x in (-self.edge_length, self.edge_length)
-            for y in (-self.edge_length, self.edge_length)
-        )
-
-        self.edges = [
-            (vertex1, vertex2)
-            for i, vertex1 in enumerate(self.vertices)
-            for vertex2 in self.vertices[i + 1:]
-            if sum(
-                (vertex1.x == vertex2.x,
-                 vertex1.y == vertex2.y,
-                 vertex1.z == vertex2.z)
-            ) >= 2
-        ]
-
-    def update(self):
-        super().update()
-
-
-class ObjMovWrapper:
-    def __init__(self, obj, keyid):
-        self.keyid = keyid
-        self.obj = obj
-
-    def update(self):
-        keys = pygame.key.get_pressed()
-        velocity = 2
-        if self.keyid is not None:
-            if not keys[self.keyid]:
-                return
-        if keys[pygame.K_LEFT]:
-            self.obj.x -= velocity
-        if keys[pygame.K_RIGHT]:
-            self.obj.x += velocity
-        if keys[pygame.K_DOWN]:
-            self.obj.z -= velocity
-        if keys[pygame.K_UP]:
-            self.obj.z += velocity
-
 def main():
     # setup
     pygame.init()
@@ -301,18 +156,32 @@ def main():
     # debug info
     pos_text = Text('x | y | z', color=PURPLE_COLOR, topleft_pos=(10, 10), font_size=25)
     angles_text = Text('yaw | pitch', color=PURPLE_COLOR, topleft_pos=(10, 35), font_size=25)
+    mspt_text = Text('mspt', color=PURPLE_COLOR, topleft_pos=(10, 60), font_size=25)
 
     chat_text = Text('', color=GRAY_COLOR, topleft_pos=(0, 840), font_size=25)
     chat_box = pygame.Surface((750, chat_text.surf.get_height()))
     chat_box.fill(LIGHT_GRAY_COLOR)
 
-    cube1 = Cube(rendering_manager, 10, (0, 0, 0), GRAY_COLOR)
-    cube2 = Cube(rendering_manager, 10, (100, 0, 0), OCEAN_COLOR)
-    cube3 = Cube(rendering_manager, 10, (0, 100, 0), PURPLE_COLOR)
-    cube4 = Cube(rendering_manager, 10, (0, 0, 100), PINK_COLOR)
-    cube5 = engine.construct_cube(builder, 10, (50, 50, 50))
+    scene = []
+
+    cube5 = engine.construct_cube(builder, 10, (0, 0, 0), GRAY_COLOR)
+    cube6 = engine.construct_cube(builder, 10, (50, 0, 0), OCEAN_COLOR)
+    cube7 = engine.construct_cube(builder, 10, (0, 50, 0), PURPLE_COLOR)
+    cube8 = engine.construct_cube(builder, 10, (0, 0, 50), PINK_COLOR)
+    cube9 = engine.construct_cube(builder, 10, (0, 0, 70), PINK_COLOR)
+    cube10 = engine.construct_cube(builder, 10, (0, 0, 90), PINK_COLOR)
+    cube11 = engine.construct_cube(builder, 10, (0, 0, 110), PINK_COLOR)
+
+    scene.append(cube5)
+    scene.append(cube6)
+    scene.append(cube7)
+    scene.append(cube8)
+    scene.append(cube9)
+    scene.append(cube10)
+    scene.append(cube11)
 
     while window:
+        start_time = time.perf_counter()
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 window = False
@@ -350,17 +219,9 @@ def main():
             camera_movement(rendering_manager.camera)
             camera_rotation(rendering_manager.camera)
 
-        cube1.update()
-        cube2.update()
-        cube3.update()
-        cube4.update()
-
-        cube1.draw(base_surface)
-        cube2.draw(base_surface)
-        cube3.draw(base_surface)
-        cube4.draw(base_surface)
-
-        rendering_manager.render_object(cube5)
+        for cube in scene:
+            rendering_manager.render_object(cube)
+        rendering_manager.render_scene()
 
         pos_text.update_text_str(
             f'x: {np.round(rendering_manager.camera.x, 4)} | y: {np.round(rendering_manager.camera.y, 4)}| z: {np.round(rendering_manager.camera.z, 4)}')
@@ -374,6 +235,10 @@ def main():
             base_surface.blit(chat_box, chat_text.rect)
             chat_text.text_blit(base_surface)
 
+        elapsed_time = time.perf_counter() - start_time
+        mspt_text.update_text_str(f'mspt: {elapsed_time * 1000:.2f}')
+        mspt_text.text_blit(base_surface)
+
         if fullscreen:
             scaled_surface = pygame.transform.scale(base_surface, (screen_width, screen_height))
             screen.blit(scaled_surface, (0, 0))
@@ -386,7 +251,6 @@ def main():
 
     pygame.quit()
     sys.exit()
-    # arduino.stop()
 
 
 if __name__ == '__main__':
