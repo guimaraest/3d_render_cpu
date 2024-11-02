@@ -1,6 +1,7 @@
 import math
 import pygame
 import numpy as np
+
 import engine
 
 WHITE_COLOR = (245, 249, 230)
@@ -9,6 +10,26 @@ GRAY_COLOR = (70, 70, 70)
 OCEAN_COLOR = (67, 188, 205)
 PURPLE_COLOR = (102, 46, 155)
 BLACK_COLOR = (20, 18, 4)
+
+
+def calculate_triangle_normal(vertices):
+    """
+    calculate the normal vector of a triangle defined by three vertices.
+
+    :param vertices: a list or array of three vertices, where each vertex is a 3D point (x, y, z).
+    :return: a normalized normal vector.
+    """
+    v0, v1, v2 = map(np.array, vertices)  # convert vertices to numpy arrays
+
+    # calculate the edges
+    edge1 = v1 - v0
+    edge2 = v2 - v0
+
+    # calculate the normal using the cross product
+    normal = np.cross(edge1, edge2)
+
+    # return the normalized normal vector
+    return normal / np.linalg.norm(normal) if np.linalg.norm(normal) != 0 else normal
 
 
 class Camera:
@@ -22,7 +43,7 @@ class Camera:
         self.roll = roll
 
     @property
-    def pos(self):
+    def center(self):
         return np.array([self.x, self.y, self.z, 1])
 
     def calculate_view_matrix(self):
@@ -61,6 +82,7 @@ class Render:
         self.near = 0.1
         self.proj_matrix = self.calculate_projection_matrix()
         self.view_matrix = self.calculate_view_matrix()
+        self.scene_triangles = []
 
     def calculate_projection_matrix(self):
         """
@@ -124,9 +146,9 @@ class Render:
         raise NotImplementedError
 
     def screen_project(self, vertex):
-        projected = vertex.vec4d @ self.proj_matrix
-        if projected[3] != 0:
-            projected = projected / projected[3]
+        view_vertex = np.append(vertex, 1) @ self.proj_matrix
+        if view_vertex[3] != 0:
+            projected = view_vertex / view_vertex[3]
         else:
             raise ZeroDivisionError
 
@@ -140,30 +162,46 @@ class Render:
             pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 3)
 
     def render_object(self, obj):
-        print('test')
         world_matrix = self.view_matrix @ obj.translation_matrix
+        # c = self.view_matrix @ np.append(obj.center, 1)
 
-        for triangle in obj.triangles:
-            transformed_triangle = engine.Triangle((world_matrix @ np.append(triangle.v0, 1)),
-                                                   (world_matrix @ np.append(triangle.v1, 1)),
-                                                   (world_matrix @ np.append(triangle.v2, 1)))
-            self.render_triangle(transformed_triangle)
+        # transform all triangles into camera space
+        transformed_triangles = [
+            engine.Triangle(
+                world_matrix @ np.append(triangle.v0, 1),
+                world_matrix @ np.append(triangle.v1, 1),
+                world_matrix @ np.append(triangle.v2, 1)
+            )
+            for triangle in obj.triangles
+        ]
+
+        # sort by average z-depth in camera space
+        transformed_triangles.sort(key=lambda tri: (tri.v0[2] + tri.v1[2] + tri.v2[2]) / 3)
+
+        # render back-to-front for painter's algorithm effect
+        for triangle in transformed_triangles:
+            self.render_triangle(triangle)
 
     def render_triangle(self, triangle):
-        # TODO: backface culling
         """
         renders triangle
         :param triangle: triangle data
         """
+        # vdir = c - self.camera.center[:3]
+        # n = np.linalg.norm(vdir)
+        # norm_vdir = vdir / n if n != 0 else vdir
+        # normal = calculate_triangle_normal(triangle.vertices)
+        # if np.dot(norm_vdir, normal) < 0:
+            # return
 
-        if triangle.v0[2] <= 0:
-            return
-        if triangle.v1[2] <= 0:
-            return
-        if triangle.v2[2] <= 0:
-            return
+        for v in triangle.vertices:
+            if v[2] >= 0:
+                return
 
         screen_vertices = [self.screen_project(vertex) for vertex in triangle.vertices]
+
+        # filled triangle
+        pygame.draw.polygon(self.screen_surf, (230, 255, 255), screen_vertices)
 
         # wireframe
         pygame.draw.line(self.screen_surf, (255, 255, 255), screen_vertices[0], screen_vertices[1], 5)

@@ -5,9 +5,8 @@ import sys
 import engine
 import arduinoserial
 import render
-import cProfile
 
-arduino = arduinoserial.SerialConnection('COM6')
+# arduino = arduinoserial.SerialConnection('COM6')
 
 WHITE_COLOR = (245, 249, 230)
 PINK_COLOR = (221, 200, 196)
@@ -137,7 +136,7 @@ class PointWrapper:
         self.view_space_vector = self.renderer.view_space_transform(self.point)
         if self.view_space_vector.z <= 0:
             self.is_on_screen = True
-            self.screen_coords = self.renderer.screen_project(self.view_space_vector)
+            self.screen_coords = self.renderer.screen_project(self.view_space_vector.vec3d)
         else:
             self.is_on_screen = False
 
@@ -146,7 +145,7 @@ class PointWrapper:
         self.view_space_vector = self.renderer.view_space_transform(self.point)
         if self.view_space_vector.z <= 0:
             self.is_on_screen = True
-            self.screen_coords = self.renderer.screen_project(self.view_space_vector)
+            self.screen_coords = self.renderer.screen_project(self.view_space_vector.vec3d)
         else:
             self.is_on_screen = False
 
@@ -275,7 +274,6 @@ class ObjMovWrapper:
         if keys[pygame.K_UP]:
             self.obj.z += velocity
 
-
 def main():
     # setup
     pygame.init()
@@ -388,7 +386,7 @@ def main():
 
     pygame.quit()
     sys.exit()
-    arduino.stop()
+    # arduino.stop()
 
 
 if __name__ == '__main__':
