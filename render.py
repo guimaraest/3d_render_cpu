@@ -163,23 +163,19 @@ class Render:
 
     def render_object(self, obj):
         world_matrix = self.view_matrix @ obj.translation_matrix
-        # c = self.view_matrix @ np.append(obj.center, 1)
 
-        # transform all triangles into camera space
-        transformed_triangles = [
-            engine.Triangle(
+        for triangle in obj.triangles:
+            transformed_triangle = engine.Triangle(
                 world_matrix @ np.append(triangle.v0, 1),
                 world_matrix @ np.append(triangle.v1, 1),
                 world_matrix @ np.append(triangle.v2, 1)
             )
-            for triangle in obj.triangles
-        ]
+            self.scene_triangles.append(transformed_triangle)
 
-        # sort by average z-depth in camera space
-        transformed_triangles.sort(key=lambda tri: (tri.v0[2] + tri.v1[2] + tri.v2[2]) / 3)
+    def render_scene(self):
+        self.scene_triangles.sort(key=lambda tri: (tri.v0[2] + tri.v1[2] + tri.v2[2]) / 3, reverse=True)
 
-        # render back-to-front for painter's algorithm effect
-        for triangle in transformed_triangles:
+        for triangle in self.scene_triangles:
             self.render_triangle(triangle)
 
     def render_triangle(self, triangle):
