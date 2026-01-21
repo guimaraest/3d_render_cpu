@@ -2,9 +2,10 @@ import math
 import numpy as np
 import pygame as pg
 
+from constants import *
 
 class Text:
-    def __init__(self, string='error', font_size=14, color=(220, 222, 163), topleft_pos=(100, 100), change_center=True):
+    def __init__(self, string=DEFAULT_TEXT_STRING, font_size=DEFAULT_FONT_SIZE, color=DEFAULT_TEXT_COLOR, topleft_pos=DEFAULT_TEXT_TOPLEFT, change_center=DEFAULT_TEXT_CHANGE_CENTER):
         self.font_size = font_size
         self.color = color
         self.string = string
@@ -72,7 +73,7 @@ class ObjectBuilder:
 
 class SolidConstructor:
     @staticmethod
-    def construct_cube(builder, edge_length, center=(0, 0, 0), color=(255, 255, 255)):
+    def construct_cube(builder, edge_length, center=DEFAULT_CENTER, color=DEFAULT_COLOR):
         builder.build_new_object(center)
         half_size = edge_length / 2
         vertices = [
@@ -100,7 +101,7 @@ class SolidConstructor:
         return builder.get_object()
 
     @staticmethod
-    def construct_pyramid(builder, base_length, height, center=(0, 0, 0), color=(255, 255, 255)):
+    def construct_pyramid(builder, base_length, height, center=DEFAULT_CENTER, color=DEFAULT_COLOR):
         builder.build_new_object(center)
         half_base = base_length / 2
         vertices = [
@@ -122,10 +123,10 @@ class SolidConstructor:
         return builder.get_object()
 
     @staticmethod
-    def construct_icosahedron(builder, edge_length, center=(0, 0, 0), color=(255, 255, 255)):
+    def construct_icosahedron(builder, edge_length, center=DEFAULT_CENTER, color=DEFAULT_COLOR):
         builder.build_new_object(center)
         # calculate the necessary factors
-        phi = (1 + math.sqrt(5)) / 2  # golden ratio
+        phi = GOLDEN_RATIO  # golden ratio
         a = edge_length / (2 * phi)  # scaled down for a proper size
         b = edge_length / 2
 
@@ -174,14 +175,14 @@ class Render:
         self.screen_height = screen_height
         self.camera = Camera(0, 0, 0, 0, 0)
         self.fov = fov
-        self.far = 1000
-        self.near = 0.1
+        self.far = FAR_PLANE
+        self.near = NEAR_PLANE
         self.proj_matrix = self.calculate_projection_matrix()
         self.view_matrix = self.calculate_view_matrix()
         self.scene_triangles = []
         #     gpt
-        self.num_buckets = 20
-        self.depth_range = 1000  # Far - Near (e.g., far=1000, near=0.1)
+        self.num_buckets = NUM_BUCKETS
+        self.depth_range = DEPTH_RANGE
         self.buckets = [[] for _ in range(self.num_buckets)]
 
     def calculate_projection_matrix(self):
@@ -190,7 +191,7 @@ class Render:
         :return: 4x4 projection matrix
         """
 
-        f = 0.5 / np.tan(np.radians(self.fov) / 2)
+        f = PROJECTION_FOV_FACTOR / np.tan(np.radians(self.fov) / 2)
         a = self.screen_width / self.screen_height
 
         return np.array([
@@ -290,13 +291,13 @@ class Render:
         pg.draw.polygon(self.screen_surf, triangle.color, screen_vertices)
 
         # wireframe
-        pg.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[1], 5)
-        pg.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[1], screen_vertices[2], 5)
-        pg.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[2], 5)
+        pg.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[1], WIREFRAME_LINE_WIDTH)
+        pg.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[1], screen_vertices[2], WIREFRAME_LINE_WIDTH)
+        pg.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[2], WIREFRAME_LINE_WIDTH)
 
 
 class Engine:
-    def __init__(self, fov=90, fixed_width=1600, fixed_height=900):
+    def __init__(self, fov=FOV, fixed_width=FIXED_WIDTH, fixed_height=FIXED_HEIGHT):
         self.scene_objects = []
         #     pygame setup
         pg.init()
@@ -313,12 +314,12 @@ class Engine:
         self.screen_height = info.current_h
 
         self.fullscreen = False
-        self.screen = pg.display.set_mode((800, 450))
+        self.screen = pg.display.set_mode(DEFAULT_SCREEN_SIZE)
 
         #     f3 menu
-        self.pos_text = Text('x | y | z', color=(102, 46, 155), topleft_pos=(10, 10), font_size=25)
-        self.angles_text = Text('yaw | pitch', color=(102, 46, 155), topleft_pos=(10, 35), font_size=25)
-        self.mspt_text = Text('mspt', color=(102, 46, 155), topleft_pos=(10, 60), font_size=25)
+        self.pos_text = Text(DEBUG_POS_TEXT, color=PURPLE_COLOR, topleft_pos=DEBUG_POS_TEXT_POS, font_size=DEBUG_FONT_SIZE)
+        self.angles_text = Text(DEBUG_ANGLES_TEXT, color=PURPLE_COLOR, topleft_pos=DEBUG_ANGLES_TEXT_POS, font_size=DEBUG_FONT_SIZE)
+        self.mspt_text = Text(DEBUG_MSPT_TEXT, color=PURPLE_COLOR, topleft_pos=DEBUG_MSPT_TEXT_POS, font_size=DEBUG_FONT_SIZE)
 
     def update(self):
         for obj in self.scene_objects:

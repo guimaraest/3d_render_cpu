@@ -2,14 +2,8 @@ import math
 import pygame
 import numpy as np
 
+from constants import *
 import engine
-
-WHITE_COLOR = (245, 249, 230)
-PINK_COLOR = (221, 200, 196)
-GRAY_COLOR = (70, 70, 70)
-OCEAN_COLOR = (67, 188, 205)
-PURPLE_COLOR = (102, 46, 155)
-BLACK_COLOR = (20, 18, 4)
 
 
 def calculate_triangle_normal(vertices):
