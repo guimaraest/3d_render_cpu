@@ -113,7 +113,7 @@ class Text:
         self.color = color
         self.string = string
         try:
-            self.font = pygame.font.Font('Outfit-Light.ttf', self.font_size)
+            self.font = pygame.font.Font('assets/Outfit-Light.ttf', self.font_size)
         except (FileNotFoundError, pygame.error):
             self.font = pygame.font.SysFont(None, self.font_size)
         self.surf = self.font.render(self.string, True, self.color)

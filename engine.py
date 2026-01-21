@@ -9,7 +9,7 @@ class Text:
         self.color = color
         self.string = string
         try:
-            self.font = pg.font.Font('Outfit-Light.ttf', self.font_size)
+            self.font = pg.font.Font('assets/Outfit-Light.ttf', self.font_size)
         except (FileNotFoundError, pg.error):
             self.font = pg.font.SysFont(None, self.font_size)
         self.surf = self.font.render(self.string, True, self.color)
