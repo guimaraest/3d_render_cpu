@@ -50,12 +50,25 @@ class ObjectScaffold:
         def __init__(self, center):
             self.center = np.array(center)
             self.triangles = []
-            self.translation_matrix = np.array([
+            self.object_matrix = np.array([
                 [1, 0, 0, center[0]],
                 [0, 1, 0, center[1]],
                 [0, 0, 1, center[2]],
                 [0, 0, 0, 1]])
+            self.hitbox = None
+            self.half_extents = None
 
+        def update_center(self, center):
+            self.center = np.array(center)
+            self.object_matrix = np.array([
+                [1, 0, 0, center[0]],
+                [0, 1, 0, center[1]],
+                [0, 0, 1, center[2]],
+                [0, 0, 0, 1]])
+            if self.hitbox is not None:
+                self.hitbox = np.array(
+                    [[-self.half_extents + self.center], [self.half_extents + self.center]])
+                
     def build_new_object(self, center):
         self.obj = ObjectScaffold.Object(center)
 
@@ -64,8 +77,10 @@ class ObjectScaffold:
         triangle.color = color
         self.obj.triangles.append(triangle)
 
-    def define_hitbox(self):
-        raise NotImplementedError
+    def define_hitbox(self, half_extents):
+        self.obj.half_extents = np.array(half_extents)
+        self.obj.hitbox = np.array(
+            [[-self.obj.half_extents + self.obj.center], [self.obj.half_extents + self.obj.center]])
 
     def get_object(self):
         return self.obj

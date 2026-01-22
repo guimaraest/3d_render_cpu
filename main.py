@@ -156,13 +156,13 @@ def main():
 
     scene = []
 
-    cube5 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 0), GRAY_COLOR)
-    cube6 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (50, 0, 0), OCEAN_COLOR)
-    cube7 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 50, 0), PURPLE_COLOR)
-    cube8 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 50), PINK_COLOR)
-    cube9 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 70), PINK_COLOR)
-    cube10 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 90), PINK_COLOR)
-    cube11 = engine.SolidConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 110), PINK_COLOR)
+    cube5 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 0), GRAY_COLOR)
+    cube6 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (50, 0, 0), OCEAN_COLOR)
+    cube7 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 50, 0), PURPLE_COLOR)
+    cube8 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 50), PINK_COLOR)
+    cube9 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 70), PINK_COLOR)
+    cube10 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 90), PINK_COLOR)
+    cube11 = engine.ObjectConstructor.construct_cube(builder, DEFAULT_CUBE_EDGE_LENGTH, (0, 0, 110), PINK_COLOR)
 
     scene.append(cube5)
     scene.append(cube6)

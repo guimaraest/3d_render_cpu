@@ -19,8 +19,6 @@ FIXED_WIDTH, FIXED_HEIGHT = 1600, 900
 FOV = 70
 
 builder = engine.ObjectScaffold()
-# arduino = arduinoserial.SerialConnection('COM6')
-# arduino.connect()
 arduino_controls = False
 
 
@@ -39,7 +37,7 @@ class Timer:
 class Ship:
     def __init__(self, center, half_extents):
         self.half_extents = np.array(half_extents)
-        engine.construct_from_obj_file(builder, 'alienship3.obj', center)
+        engine.ObjectConstructor.construct_from_obj_file(builder, 'assets/alienship3.obj', center)
         builder.define_hitbox(self.half_extents)
         self.model = builder.get_object()
         self.center = np.array(center)
@@ -56,25 +54,15 @@ class Ship:
         l = 190
         vel = 3
         keys = pygame.key.get_pressed()
-        if not arduino_controls:
-            if keys[pygame.K_w] and self.center[1] < l / 2:
-                self.center[1] += vel
-            if keys[pygame.K_s] and self.center[1] > -l / 2:
-                self.center[1] -= vel
-            if keys[pygame.K_a] and self.center[0] > -l:
-                self.center[0] -= vel * 2
-            if keys[pygame.K_d] and self.center[0] < l:
-                self.center[0] += vel * 2
-        else:
-            if arduino.values is not None:
-                if arduino.values[0] > 650 and self.center[1] < l:
-                    self.center[1] += vel
-                if arduino.values[0] < 350 and self.center[1] > -l:
-                    self.center[1] -= vel
-                if arduino.values[1] > 650 and self.center[0] < l:
-                    self.center[0] += vel * 2
-                if arduino.values[1] < 350 and self.center[0] > -l:
-                    self.center[0] -= vel * 2
+        if keys[pygame.K_w] and self.center[1] < l / 2:
+            self.center[1] += vel
+        if keys[pygame.K_s] and self.center[1] > -l / 2:
+            self.center[1] -= vel
+        if keys[pygame.K_a] and self.center[0] > -l:
+            self.center[0] -= vel * 2
+        if keys[pygame.K_d] and self.center[0] < l:
+            self.center[0] += vel * 2
+
         self.roll = self.center[0] / 5
         self.model.hitbox = np.array(
             [[-self.half_extents + self.center], [self.half_extents + self.center]])
@@ -315,7 +303,7 @@ rendering_manager.camera.pitch = -10
 
 ship = Ship((0, 0, 0), (20, 20, 20))
 
-obstacle_template = engine.construct_cube(builder, 25, (0, 0, 0), WHITE_COLOR)
+obstacle_template = engine.ObjectConstructor.construct_cube(builder, 25, (0, 0, 0), WHITE_COLOR)
 
 game_loop = True
 collision = False
