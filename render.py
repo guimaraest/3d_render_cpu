@@ -156,7 +156,7 @@ class Render:
             pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 3)
 
     def render_object(self, obj):
-        world_matrix = self.view_matrix @ obj.translation_matrix
+        world_matrix = self.view_matrix @ obj.object_matrix
 
         for triangle in obj.triangles:
             transformed_triangle = engine.Triangle(
