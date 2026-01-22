@@ -3,23 +3,14 @@ import math
 import numpy as np
 import pygame
 import sys
-import engine
-import render
 import time
 import random
 
-WHITE_COLOR = (245, 249, 230)
-PINK_COLOR = (221, 200, 196)
-LIGHT_GRAY_COLOR = (205, 209, 190)
-GRAY_COLOR = (70, 70, 70)
-OCEAN_COLOR = (67, 188, 205)
-PURPLE_COLOR = (102, 46, 155)
-BLACK_COLOR = (4, 4, 4)
-FIXED_WIDTH, FIXED_HEIGHT = 1600, 900
-FOV = 70
+from constants import *
+import engine
+import render
 
 builder = engine.ObjectScaffold()
-arduino_controls = False
 
 
 class Timer:
@@ -51,7 +42,7 @@ class Ship:
              [0, 0, 1, self.center[2]],
              [0, 0, 0, 1]])
 
-        l = 190
+        l = 160
         vel = 3
         keys = pygame.key.get_pressed()
         if keys[pygame.K_w] and self.center[1] < l / 2:
@@ -143,12 +134,6 @@ def chat_commands(chat_input, scope):
         return ''
 
 
-def collide(object1, object2):
-    box1 = object1.hitbox
-    box2 = object2.hitbox
-    return np.all(box1[1] > box2[0]) and np.all(box2[1] > box1[0])
-
-
 def camera_rotation(camera, sensitivity=1):
     dx, dy = pygame.mouse.get_rel()
 
@@ -163,35 +148,6 @@ def camera_rotation(camera, sensitivity=1):
     camera.pitch = max(-89, min(89, camera.pitch))
 
     pygame.mouse.set_pos((400, 400))
-
-
-def camera_arduino_movement(camera, arduino):
-    keys = pygame.key.get_pressed()
-
-    if keys[pygame.K_LCTRL]:
-        velocity = 2
-    else:
-        velocity = 1
-
-    if keys[pygame.K_d]:
-        camera.x += math.sin(math.radians(90 + camera.yaw)) * velocity / 2
-        camera.z += math.cos(math.radians(90 + camera.yaw)) * velocity / 2
-    if keys[pygame.K_a]:
-        camera.x -= math.sin(math.radians(90 + camera.yaw)) * velocity / 2
-        camera.z -= math.cos(math.radians(90 + camera.yaw)) * velocity / 2
-    if keys[pygame.K_w]:
-        camera.x += math.sin(math.radians(camera.yaw)) * velocity
-        camera.z += math.cos(math.radians(camera.yaw)) * velocity
-    if keys[pygame.K_s]:
-        camera.x -= math.sin(math.radians(camera.yaw)) * velocity
-        camera.z -= math.cos(math.radians(camera.yaw)) * velocity
-    if keys[pygame.K_SPACE]:
-        camera.y += 1
-    if keys[pygame.K_LSHIFT]:
-        camera.y -= 1
-    if arduino.values[0] > 600:
-        camera.y += 4
-
 
 def camera_movement(camera):
     keys = pygame.key.get_pressed()
@@ -361,7 +317,7 @@ while window:
         for o in obstacles[:]:
             o.center[2] -= 12
             o.update_center(o.center)
-            if collide(ship.model, o):
+            if engine.collide(ship.model, o):
                 collision = True
             if o.center[2] < -320:
                 obstacles.remove(o)
@@ -393,7 +349,7 @@ while window:
         chat_text.text_blit(base_surface)
 
     elapsed_time = time.perf_counter() - start_time
-    
+
     # scaling
     if fullscreen:
         scaled_surface = pygame.transform.scale(base_surface, (screen_width, screen_height))

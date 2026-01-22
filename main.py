@@ -43,36 +43,6 @@ def camera_rotation(camera, sensitivity=DEFAULT_SENSITIVITY):
 
     pygame.mouse.set_pos(MOUSE_RESET_POS)
 
-
-def camera_arduino_movement(camera, arduino):
-    print(arduino.values)
-    keys = pygame.key.get_pressed()
-
-    if keys[pygame.K_LCTRL]:
-        velocity = SPRINT_VELOCITY
-    else:
-        velocity = NORMAL_VELOCITY
-
-    if keys[pygame.K_d]:
-        camera.x += math.sin(math.radians(SIDEWAYS_MOVEMENT_ANGLE + camera.yaw)) * velocity / MOVEMENT_SPEED_DIVISOR
-        camera.z += math.cos(math.radians(SIDEWAYS_MOVEMENT_ANGLE + camera.yaw)) * velocity / MOVEMENT_SPEED_DIVISOR
-    if keys[pygame.K_a]:
-        camera.x -= math.sin(math.radians(SIDEWAYS_MOVEMENT_ANGLE + camera.yaw)) * velocity / MOVEMENT_SPEED_DIVISOR
-        camera.z -= math.cos(math.radians(SIDEWAYS_MOVEMENT_ANGLE + camera.yaw)) * velocity / MOVEMENT_SPEED_DIVISOR
-    if keys[pygame.K_w]:
-        camera.x += math.sin(math.radians(camera.yaw)) * velocity
-        camera.z += math.cos(math.radians(camera.yaw)) * velocity
-    if keys[pygame.K_s]:
-        camera.x -= math.sin(math.radians(camera.yaw)) * velocity
-        camera.z -= math.cos(math.radians(camera.yaw)) * velocity
-    if keys[pygame.K_SPACE]:
-        camera.y += Y_AXIS_MOVEMENT_SPEED
-    if keys[pygame.K_LSHIFT]:
-        camera.y -= Y_AXIS_MOVEMENT_SPEED
-    if arduino.values[0] > ARDUINO_THRESHOLD:
-        camera.y += ARDUINO_Y_AXIS_MOVEMENT_SPEED
-
-
 def camera_movement(camera):
     keys = pygame.key.get_pressed()
 

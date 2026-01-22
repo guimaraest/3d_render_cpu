@@ -190,3 +190,9 @@ class ObjectConstructor:
                 builder.create_triangle(vertices[face[0]], vertices[face[i]], vertices[face[i + 1]], color)
 
         return builder.get_object()
+
+
+def collide(object1, object2):
+    box1 = object1.hitbox
+    box2 = object2.hitbox
+    return np.all(box1[1] > box2[0]) and np.all(box2[1] > box1[0])

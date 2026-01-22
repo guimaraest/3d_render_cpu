@@ -195,7 +195,6 @@ class Render:
 
         # filled triangle
         pygame.draw.polygon(self.screen_surf, triangle.color, screen_vertices)
-        print(triangle.color)
         # wireframe
         pygame.draw.line(self.screen_surf, triangle.color*0.8, screen_vertices[0], screen_vertices[1], 5)
         pygame.draw.line(self.screen_surf, triangle.color*0.8, screen_vertices[1], screen_vertices[2], 5)
