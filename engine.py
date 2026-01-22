@@ -67,7 +67,7 @@ class ObjectScaffold:
                 [0, 0, 0, 1]])
             if self.hitbox is not None:
                 self.hitbox = np.array(
-                    [[-self.half_extents + self.center], [self.half_extents + self.center]])
+                    [-self.half_extents + self.center, self.half_extents + self.center])
                 
     def build_new_object(self, center):
         self.obj = ObjectScaffold.Object(center)
@@ -80,7 +80,7 @@ class ObjectScaffold:
     def define_hitbox(self, half_extents):
         self.obj.half_extents = np.array(half_extents)
         self.obj.hitbox = np.array(
-            [[-self.obj.half_extents + self.obj.center], [self.obj.half_extents + self.obj.center]])
+            [-self.obj.half_extents + self.obj.center, self.obj.half_extents + self.obj.center])
 
     def get_object(self):
         return self.obj

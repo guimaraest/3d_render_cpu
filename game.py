@@ -304,6 +304,7 @@ rendering_manager.camera.pitch = -10
 ship = Ship((0, 0, 0), (20, 20, 20))
 
 obstacle_template = engine.ObjectConstructor.construct_cube(builder, 25, (0, 0, 0), WHITE_COLOR)
+builder.define_hitbox((12.5, 12.5, 12.5))
 
 game_loop = True
 collision = False

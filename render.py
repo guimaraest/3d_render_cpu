@@ -2,8 +2,14 @@ import math
 import pygame
 import numpy as np
 
-from constants import *
 import engine
+
+WHITE_COLOR = (245, 249, 230)
+PINK_COLOR = (221, 200, 196)
+GRAY_COLOR = (70, 70, 70)
+OCEAN_COLOR = (67, 188, 205)
+PURPLE_COLOR = (102, 46, 155)
+BLACK_COLOR = (20, 18, 4)
 
 
 def calculate_triangle_normal(vertices):
@@ -65,15 +71,15 @@ class Camera:
 
 
 class Render:
-    def __init__(self, fov, base_surface, width, height):
-        # TODO: pass screen, better culling, clipping, refactoring triangle rendering, textures
-        self.screen_surf = base_surface
-        self.screen_width = width
-        self.screen_height = height
+    def __init__(self, fov, screen_surf, screen_width, screen_height):
+        # TODO: better culling, clipping, textures
+        self.screen_surf = screen_surf
+        self.screen_width = screen_width
+        self.screen_height = screen_height
         self.camera = Camera(0, 0, 0, 0, 0)
         self.fov = fov
         self.far = 1000
-        self.near = 0.1
+        self.near = 0.5
         self.proj_matrix = self.calculate_projection_matrix()
         self.view_matrix = self.calculate_view_matrix()
         self.scene_triangles = []
@@ -84,7 +90,7 @@ class Render:
         :return: 4x4 projection matrix
         """
 
-        f = 0.5 / np.tan(np.radians(self.fov) / 2)
+        f = 1 / np.tan(np.radians(self.fov) / 2)
         a = self.screen_width / self.screen_height
 
         return np.array([
@@ -122,23 +128,6 @@ class Render:
     def update(self):
         self.view_matrix = self.calculate_view_matrix()
 
-    def view_space_transform(self, vertex):
-        """
-        view space transform
-        :param vertex: world space vertex
-        :return: view space vertex
-        """
-        return engine.Vector(*(self.view_matrix @ vertex.vec4d))
-
-    def cull(self, vertex):
-        """
-        placeholder culling
-        culls vertices behind the camera
-        :param vertex: view space vertex
-        :return: will be rendered boolean
-        """
-        raise NotImplementedError
-
     def screen_project(self, vertex):
         view_vertex = np.append(vertex, 1) @ self.proj_matrix
         if view_vertex[3] != 0:
@@ -151,10 +140,6 @@ class Render:
 
         return screen_x, screen_y
 
-    def draw(self, point, surface):
-        if point.is_on_screen:
-            pygame.draw.circle(surface, GRAY_COLOR, point.screen_coords, 3)
-
     def render_object(self, obj):
         world_matrix = self.view_matrix @ obj.object_matrix
 
@@ -164,7 +149,30 @@ class Render:
                 world_matrix @ np.append(triangle.v1, 1),
                 world_matrix @ np.append(triangle.v2, 1)
             )
-            transformed_triangle.color = triangle.color
+            transformed_triangle.color = np.array(triangle.color)
+            self.scene_triangles.append(transformed_triangle)
+
+    def render_no_backface_object(self, obj):
+        world_matrix = self.view_matrix @ obj.object_matrix
+
+        for triangle in obj.triangles:
+            transformed_v0 = world_matrix @ np.append(triangle.v0, 1)
+            transformed_v1 = world_matrix @ np.append(triangle.v1, 1)
+            transformed_v2 = world_matrix @ np.append(triangle.v2, 1)
+
+            # Calculate the triangle normal
+            edge1 = transformed_v1 - transformed_v0
+            edge2 = transformed_v2 - transformed_v0
+            normal = np.cross(edge1[:3], edge2[:3])  # only use the x, y, z components
+
+            # Check if the triangle is facing the camera
+            camera_vector = -transformed_v0[:3]  # vector from triangle to camera (assuming camera is at origin)
+            if np.dot(normal, camera_vector) > 0:  # backface culling check
+                continue  # Skip rendering this triangle if it’s facing away
+
+            # Add the transformed triangle to the scene
+            transformed_triangle = engine.Triangle(transformed_v0, transformed_v1, transformed_v2)
+            transformed_triangle.color = np.array(triangle.color)
             self.scene_triangles.append(transformed_triangle)
 
     def render_scene(self):
@@ -180,15 +188,15 @@ class Render:
         :param triangle: triangle data
         """
         for v in triangle.vertices:
-            if v[2] >= 0:
+            if v[2] >= 1:
                 return
 
         screen_vertices = [self.screen_project(vertex) for vertex in triangle.vertices]
 
         # filled triangle
         pygame.draw.polygon(self.screen_surf, triangle.color, screen_vertices)
-
+        print(triangle.color)
         # wireframe
-        pygame.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[1], 5)
-        pygame.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[1], screen_vertices[2], 5)
-        pygame.draw.line(self.screen_surf, (0, 0, 0), screen_vertices[0], screen_vertices[2], 5)
+        pygame.draw.line(self.screen_surf, triangle.color*0.8, screen_vertices[0], screen_vertices[1], 5)
+        pygame.draw.line(self.screen_surf, triangle.color*0.8, screen_vertices[1], screen_vertices[2], 5)
+        pygame.draw.line(self.screen_surf, triangle.color*0.8, screen_vertices[0], screen_vertices[2], 5)
