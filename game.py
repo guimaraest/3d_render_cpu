@@ -65,8 +65,7 @@ class Ship:
 
         self.roll = self.center[0] / 5
         self.model.hitbox = np.array(
-            [[-self.half_extents + self.center], [self.half_extents + self.center]])
-        print(self.model.hitbox)
+            [-self.half_extents + self.center, self.half_extents + self.center])
 
 
 class Particle:
