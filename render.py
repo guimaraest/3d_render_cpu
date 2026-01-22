@@ -65,11 +65,11 @@ class Camera:
 
 
 class Render:
-    def __init__(self, fov, screen_surf, screen_width, screen_height):
+    def __init__(self, fov, base_surface, width, height):
         # TODO: pass screen, better culling, clipping, refactoring triangle rendering, textures
-        self.screen_surf = screen_surf
-        self.screen_width = screen_width
-        self.screen_height = screen_height
+        self.screen_surf = base_surface
+        self.screen_width = width
+        self.screen_height = height
         self.camera = Camera(0, 0, 0, 0, 0)
         self.fov = fov
         self.far = 1000

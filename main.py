@@ -130,7 +130,7 @@ def main():
     pygame.mouse.set_visible(False)
 
     rendering_manager = render.Render(FOV, base_surface, FIXED_WIDTH, FIXED_HEIGHT)
-    builder = engine.ObjectBuilder()
+    builder = engine.ObjectScaffold()
 
     info = pygame.display.Info()
     screen_width = info.current_w
