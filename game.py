@@ -149,18 +149,6 @@ def collide(object1, object2):
     return np.all(box1[1] > box2[0]) and np.all(box2[1] > box1[0])
 
 
-# def ship_movement(ship):
-#     keys = pygame.key.get_pressed()
-#     if keys[pygame.K_w]:
-#         ship.center[1] += 3
-#     if keys[pygame.K_s]:
-#         ship.center[1] -= 3
-#     if keys[pygame.K_a]:
-#         ship.center[0] -= 3
-#     if keys[pygame.K_d]:
-#         ship.center[0] += 3
-
-
 def camera_rotation(camera, sensitivity=1):
     dx, dy = pygame.mouse.get_rel()
 
@@ -340,15 +328,7 @@ while window:
                 if not is_chat_active:
                     is_chat_active = True
                     pygame.mouse.set_visible(True)
-    # if arduino.values is not None:
-    #     if not arduino.values[3]:
-    #         game_loop = False
-    #     if not arduino.values[4]:
-    # if pygame.key.get_pressed()[pygame.K_n]:
-    #     if game_loop:
-    #         game_loop = False
-    #     else:
-    #         game_loop = True
+
     if collision:
         collision = False
         # reset
@@ -368,20 +348,6 @@ while window:
 
     # main game loop
     if game_loop:
-        # particle gen
-        '''if random.randint(1, 10) == 1:
-            p = Particle((random.choice((-1, 1)) * random.randint(150, 180) * random.random(),
-                          random.choice((-1, 1)) * random.randint(150, 180) * random.random(),
-                          -150), color=WHITE_COLOR)
-            particles.append(p)
-
-        # particle updating
-        for p in particles[:]:
-            p.update(rendering_manager.view_matrix)
-            rendering_manager.render_object(p)
-            if p.center[2] > 40:
-                particles.remove(p)'''
-
         # obstacle gen
         if timer2000ms.tick():
             gen_orientations = random.choices(obstacle_orientations, k=4)
@@ -402,18 +368,6 @@ while window:
                 scene.remove(o)
 
         score += 1 * multiplier
-        '''# bullet gen
-        if timer300ms.tick():
-            bullet = Bullet(ship.center, 7, OCEAN_COLOR, 0.8, 1)
-            bullets.append(bullet)
-            scene.append(bullet)
-
-        # bullet updating
-        for b in bullets[:]:
-            b.update()
-            if b.center[2] > 500:
-                bullets.remove(b)
-                scene.remove(b)'''
 
         # input
         if not is_chat_active:
@@ -430,13 +384,6 @@ while window:
         rendering_manager.render_no_backface_object(ship.model)
         rendering_manager.render_scene()
 
-    # debug info
-    # pos_text.update_text_str(
-    #     f'x: {np.round(rendering_manager.camera.x, 4)} | y: {np.round(rendering_manager.camera.y, 4)}| z: {np.round(rendering_manager.camera.z, 4)}')
-    # angles_text.update_text_str(
-    #     f'yaw: {np.round(rendering_manager.camera.yaw, 4)} | pitch: {np.round(rendering_manager.camera.pitch, 4)}')
-    # pos_text.text_blit(base_surface)
-    # angles_text.text_blit(base_surface)
     score_text.update_text_str(f'Score: {score}')
     score_text.text_blit(base_surface)
 
@@ -446,9 +393,7 @@ while window:
         chat_text.text_blit(base_surface)
 
     elapsed_time = time.perf_counter() - start_time
-    # mspt_text.update_text_str(f'mspt: {elapsed_time * 1000:.2f} | collision: {collision}')
-    # mspt_text.text_blit(base_surface)
-
+    
     # scaling
     if fullscreen:
         scaled_surface = pygame.transform.scale(base_surface, (screen_width, screen_height))
